@@ -1,0 +1,28 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: secret
+      POSTGRES_DB: campus
+    volumes:
+      - datos_chicaiza:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d campus"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: ./api
+    environment:
+      DATABASE_URL: postgres://app:secret@db:5432/campus
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${PUERTO:-8080}:3000"
+
+volumes:
+  datos_chicaiza:
